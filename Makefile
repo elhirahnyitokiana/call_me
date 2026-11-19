@@ -6,21 +6,27 @@
 #    By: eralaima <eralaima@student.42antananari    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/18 08:31:10 by eralaima          #+#    #+#              #
-#    Updated: 2026/11/18 08:40:30 by eralaima         ###   ########.fr        #
+#    Updated: 2026/11/19 23:44:37 by eralaima         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 .PHONY: install run debug clean lint lint-strict
 
-INPUT = data/input/function_calling_tests.json
-FUNCTION = data/input/functions_definition.json
-OUTPUT = data/output/function_calls.json
+GOINFRE_DIR ?= $(HOME)/sgoinfre
+
+export UV_CACHE_DIR := $(GOINFRE_DIR)/cache/uv-cache
+export UV_PROJECT_ENVIRONMENT := $(GOINFRE_DIR)/cache/venv
+export HF_HOME := $(GOINFRE_DIR)/cache/hf-cache
+export TORCH_HOME := $(GOINFRE_DIR)/cache/torch-cache
+
+.PHONY: install
 
 install:
+	mkdir -p "$(UV_CACHE_DIR)" "$(UV_PROJECT_ENVIRONMENT)" "$(HF_HOME)" "$(TORCH_HOME)"
 	uv sync
 
 run:
-	uv run python -m src --functions_definition $(FUNCTION) --input $(INPUT) --output $(OUTPUT)
+	uv run python -m src
 
 debug:
 	uv run python -m pdb -m src

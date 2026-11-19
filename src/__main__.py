@@ -7,13 +7,16 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/19 13:12:54 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/20 00:40:58 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 from argparse import ArgumentParser, Namespace
 import sys
+from pydantic import ValidationError
 from .parser import ParseJson
+from .mask import built_table, token_autorised, mask_array
+from llm_sdk import Small_LLM_Model
 
 
 def parse_arg(arg_to_read: list[str]) -> Namespace:
@@ -45,13 +48,17 @@ def parse_arg(arg_to_read: list[str]) -> Namespace:
     return arg_parse.parse_args(arg_to_read)
 
 if __name__ == "__main__":
-    try:
-        arg_parse = parse_arg(sys.argv[1:])
-        parse_json = ParseJson()
-        functions = parse_json.load_file(arg_parse.functions_definition)
-        parse_json.parse_f_definition(functions)
-        prompts = parse_json.load_file(arg_parse.input)
-        parse_json.parse_prompt(prompts)
-    except (Exception, ValidationError) as e:
-        print(f"Error: {e}")
-        sys.exit(1)
+    # try:
+    arg_parse = parse_arg(sys.argv[1:])
+    parse_json = ParseJson()
+    functions = parse_json.load_file(arg_parse.functions_definition)
+    parse_json.parse_f_definition(functions)
+    prompts = parse_json.load_file(arg_parse.input)
+    parse_json.parse_prompt(prompts)
+    llm = Small_LLM_Model()
+    table = built_table(llm, parse_json._functions_name)
+    candidate = token_autorised(table, [8822, 2891, 32964], 1)
+    mask_array({2, 5}, 10)
+    # except (Exception, ValidationError) as e:
+        # print(f"Error: {e}")
+        # sys.exit(1)

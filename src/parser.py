@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/19 13:13:34 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/24 07:52:18 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -29,12 +29,15 @@ class ParseJson:
 
     def parse_f_definition(self, content: Any) -> None:
         for function in content:
-            definition = FunctionDefinition(
-                name=function['name'],
-                description=function['description'],
-                parameters=function['parameters'],
-                returns=function['returns'])
-            self._functions_name[function['name']] = definition
+            try:
+                definition = FunctionDefinition(
+                    name=function['name'],
+                    description=function['description'],
+                    parameters=function['parameters'],
+                    returns=function['returns'])
+                self._functions_name[function['name']] = definition
+            except KeyError as e:
+                raise Exception(f"Missing of key {e}")
         # print(self._functions_name)
 
     def parse_prompt(self, content: Any) -> None:

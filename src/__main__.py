@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/20 03:01:32 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/24 10:32:09 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -61,8 +61,8 @@ if __name__ == "__main__":
     for request in parse_json._prompt:
         text = built_prompt(parse_json._functions_name, request.prompt)
         prompt_id = llm.encode(text).tolist()[0]
-        name_decoded = generate(llm, prompt_id, table, end_id[0], 30)
+        name_decoded = generate_name(llm, prompt_id, table, end_id[0], 30)
         print(name_decoded)
-    # except (Exception, ValidationError) as e:
+    # except (BaseException, ValidationError) as e:
         # print(f"Error: {e}")
         # sys.exit(1)

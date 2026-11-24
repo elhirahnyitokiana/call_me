@@ -7,13 +7,14 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:13:50 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/24 11:34:38 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/24 15:51:12 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 
 from llm_sdk import Small_LLM_Model
 from enum import Enum, auto
+import json
 
 
 def built_table(llm: Small_LLM_Model, function: dict[str, FunctionDefinition]) -> dict[str, list[int]]:
@@ -44,11 +45,16 @@ def built_prompt(
     function: dict[str, FunctionDefinition],
     request: str
 ) -> str:
-    text = "Select the function that best matches the user's request."
+    text = "Select the function that best matches the user's request.\n"
+    text += "Available functions:\n"
     for f in function.values():
-        text += f.name + f.description
-    text += request
-    text += '{"name": "'
+        params = ", ".join(
+            f"{param}: {spec}"
+            for param, spec in f.parameters.items()
+        )
+        text += f"- {f.name}({params}): {f.description}\n"
+    text += "\n"
+    text += '{"prompt": "' + json.dumps(request) + '", "name": "'
     return text
 
 class State(Enum):
@@ -72,20 +78,43 @@ AFTER_DIGIT_ASCII: dict[State, State] = {
     State.DOUBLE: State.DOUBLE
 }
 
-
 def check_state(state: State, char: str) -> State | None:
     if len(char) == 1 and char in DIGIT_ASCII:
         return AFTER_DIGIT_ASCII.get(state)
-    return AFTER_DIGIT_ASCII.get((state, char))
+    return OTHER_ASCII.get((state, char))
 
 def is_valid(state: State) -> bool:
     return state in (State.INTEGER, State.DOUBLE)
 
-def token_autorised_param(state: str, ids_nb: dict[str, int], end_id: int) -> set[int]:
+def built_string(
+    llm: Small_LLM_Model, ids_quote: int
+) -> tuple[list[str], set[int], int]:
+    length = len(llm.get_logits_from_input_ids([ids_quote]))
+    string = [""] * length
+    for _id in range(length):
+        string[_id] = llm.decode([_id])
+    ids_string: set[int] = set()
+    for _id in range(length):
+        s = string[_id]
+        if not s:
+            continue
+        if '"' in s:
+            continue
+        if "\ufffd" in s:
+            continue
+        if any(ord(c) < 32 or ord(c) == 127 for c in s):
+            continue
+        ids_string.add(_id)
+    candidate_str = ids_string | {ids_quote}
+    return (string, candidate_str, length)
+
+def token_autorised_param(state: str, ids_nb: dict[int, str], end_id: int) -> set[int]:
     candidate = set()
     for _id, char in ids_nb.items():
         if check_state(state, char) is not None:
             candidate.add(_id)
+        if check_state(state, char) is None:
+            break
     if is_valid(state):
         candidate.add(end_id)
     return candidate
@@ -98,14 +127,6 @@ def generate_name(
     max_step: int
 ) -> str:
     generated: list[int] = []
-    ids_nb = {}
-    for c in "0123456789.-":
-        ids = llm.encode(c).tolist()[0]
-        if len(ids) != 1:
-            raise Exception("Unknown character")
-        ids_nb[c] = ids[0]
-    ids_comma = llm.encode(",").tolist()[0]
-    ids_accolade = llm.encode("}").tolist()[0]
     for _ in range(max_step):
         concatenation = prompt_id + generated
         logits = llm.get_logits_from_input_ids(concatenation)
@@ -118,12 +139,86 @@ def generate_name(
         generated.append(token)
     return llm.decode(generated)
 
-def generate_param(
+def generate_number(
     llm: Small_LLM_Model,
-    text: str,
-    ids_nb: dict[str, int],
+    text: list[int],
+    ids_nb: dict[int, str],
     end_id: int,
     max_step: int
-) -> (float, str):
+) -> (float, tuple[float, list[int]]):
+    state = State.BEGIN
+    value = ""
+    context = text
+    for _ in range(max_step):
+        logits = llm.get_logits_from_input_ids(context)
+        candidate = token_autorised_param(state, ids_nb, end_id)
+        mask = mask_array(candidate, len(logits))
+        masks = [m + l for m, l in zip(mask, logits)]
+        token = max(range(len(masks)), key=masks.__getitem__)
+        if token == end_id:
+            break
+        char = ids_nb[token]
+        state = check_state(state, char)
+        if state is None:
+            break
+        value = value + char
+        context = context + [token]
+    if not is_valid(state):
+        raise Exception("Invalid state")
+    return (float(value), context)
+
+def generate_string(
+    llm: Small_LLM_Model,
+    text: list[int],
+    candidate_str: set[int],
+    string: list[str],
+    ids_quote: int,
+    max_step: int
+) -> (str, list[int]):
+    value = ""
+    mask = mask_array(candidate_str, len(string))
+    context = text
+    for _ in range(max_step):
+        logits = llm.get_logits_from_input_ids(context)
+        masks = [m + l for m, l in zip(mask, logits)]
+        token = max(range(len(masks)), key=masks.__getitem__)
+        if token == ids_quote:
+            return (value, context)
+        value += string[token]
+        context = context + [token]
+    raise ValueError(
+        f"String value not closed after {max_step} tokens: {value!r}"
+    )
+def generate_param(
+    llm: Small_LLM_Model,
+    function: FunctionDefinition,
+    context: list[int],
+    ids_nb: dict[int, str],
+    ids_comma: int,
+    ids_accolade: int,
+    ids_quote: int,
+    candidate_str: set[int],
+    string: list[str],
+    max_step: int
+) -> dict[str, float]:
+    context = context + llm.encode('", "parameters": {').tolist()[0]
+    result: dict[str, float] = {}
+    for i, (name, parameters) in enumerate(function.parameters.items()):
+        context = context + llm.encode('"' + name + '": ').tolist()[0]
+        end_id = ids_accolade if i == len(function.parameters) - 1 else ids_comma
+        if parameters.type == "number":
+            (value, context) = generate_number(llm, context, ids_nb, end_id, max_step)
+            result[name] = value
+        elif parameters.type == "string":
+            context = context + llm.encode('"').tolist()[0]
+            (value, context) = generate_string(
+                llm, context, candidate_str, string, ids_quote, max_step)
+            context = context + llm.encode('"').tolist()[0]
+            result[name] = value
+        else:
+            raise Exception("Unknown type of parameters")
+        if i != len(function.parameters) - 1:
+            context = context + llm.encode(", ").tolist()[0]
+    return result
     
         

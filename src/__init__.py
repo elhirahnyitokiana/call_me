@@ -7,8 +7,8 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:11:47 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 12:56:56 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/25 15:18:18 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
-__all__ = ["parser", "models"]
+__all__ = ["parser", "models", "banner"]

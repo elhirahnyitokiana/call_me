@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 14:25:41 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/25 15:35:56 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -21,6 +21,74 @@ from .mask import (
 from llm_sdk import Small_LLM_Model
 from pathlib import Path
 import json
+from .banner import animate_banner
+
+
+BANNER = "\n".join([
+    (
+        r" ██████╗     ██████╗     ██╗         ██╗            "
+        r"███╗   ███╗    ███████╗       "
+        r"███╗   ███╗    ██████╗     ██╗   ██╗    ██████╗     ███████╗   "
+    ),
+    (
+        r"██╔════╝    ██╔═══██╗    ██║         ██║            "
+        r"████╗ ████║    ██╔════╝       "
+        r"████╗ ████║    ██╔═══██╗    ╚██╗ ██╔╝    ██╔══██╗    ██╔════╝   "
+    ),
+    (
+        r"██║         ████████║    ██║         ██║            "
+        r"██╔████╔██║    █████╗         "
+        r"██╔████╔██║    ████████║     ╚████╔╝     ██████╔╝    █████╗     "
+    ),
+    (
+        r"██║         ██╔═══██║    ██║         ██║            "
+        r"██║╚██╔╝██║    ██╔══╝         "
+        r"██║╚██╔╝██║    ██╔═══██║      ╚██╔╝      ██╔══██╗    ██╔══╝     "
+    ),
+    (
+        r"╚██████╗    ██║   ██║    ███████╗    ███████╗       "
+        r"██║ ╚═╝ ██║    ███████╗       "
+        r"██║ ╚═╝ ██║    ██║   ██║       ██║       ██████╔╝    ███████╗   "
+    ),
+    (
+        r" ╚═════╝    ╚═╝   ╚═╝    ╚══════╝    ╚══════╝       "
+        r"╚═╝     ╚═╝    ╚══════╝       "
+        r"╚═╝     ╚═╝    ╚═╝   ╚═╝       ╚═╝       ╚═════╝     ╚══════╝   "
+    ),
+])
+
+
+GOODBYE_BANNER = "\n".join([
+    (
+        r"  ██████╗  ██████╗  ██████╗  ██████╗  "
+        r"██████╗  ██╗   ██╗ ███████╗"
+    ),
+    (
+        r" ██╔════╝ ██╔═══██╗██╔═══██╗ ██╔══██╗ "
+        r"██╔══██╗ ╚██╗ ██╔╝ ██╔════╝"
+    ),
+    (
+        r" ██║  ███╗██║   ██║██║   ██║ ██║  ██║ "
+        r"██████╔╝  ╚████╔╝  █████╗  "
+    ),
+    (
+        r" ██║   ██║██║   ██║██║   ██║ ██║  ██║ "
+        r"██╔══██╗   ╚██╔╝   ██╔══╝  "
+    ),
+    (
+        r" ╚██████╔╝╚██████╔╝╚██████╔╝ ██████╔╝ "
+        r"██████╔╝    ██║    ███████╗"
+    ),
+    (
+        r"  ╚═════╝  ╚═════╝  ╚═════╝  ╚═════╝  "
+        r"╚═════╝     ╚═╝    ╚══════╝"
+    ),
+])
+
+CLEAR_SCREEN = "\033[2J\033[H"
+SHOW_CURSOR = "\033[?25h"
+CYAN_BOLD = "\033[1;96m"
+RESET = "\033[0m"
 
 
 class Output(BaseModel):
@@ -64,7 +132,7 @@ def write_output(result: list[Output], path: str) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as file:
             json.dump(output_list, file, indent=2)
-        print("Result in output file successfully")
+        animate_banner(BANNER)
     except OSError as e:
         raise Exception(e)
 
@@ -115,5 +183,8 @@ if __name__ == "__main__":
         print(f"Error: {e}")
         sys.exit(1)
     except BaseException:
-        print("\nGoodbye...")
-        sys.exit(1)
+        sys.stdout.write(
+            f"{CLEAR_SCREEN}{SHOW_CURSOR}"
+            f"{CYAN_BOLD}{GOODBYE_BANNER}{RESET}\n"
+        )
+        sys.stdout.flush()

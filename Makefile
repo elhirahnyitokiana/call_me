@@ -6,7 +6,7 @@
 #    By: eralaima <eralaima@student.42antananari    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/18 08:31:10 by eralaima          #+#    #+#              #
-#    Updated: 2026/11/24 13:17:14 by eralaima         ###   ########.fr        #
+#    Updated: 2026/11/25 12:00:32 by eralaima         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -26,7 +26,7 @@ install:
 	uv sync
 
 run:
-	uv run python -m src
+	uv run python -m src --input data/input/test.json
 
 debug:
 	uv run python -m pdb -m src

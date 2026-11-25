@@ -7,18 +7,26 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/24 15:36:15 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/25 12:02:46 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 from argparse import ArgumentParser, Namespace
 import sys
-from pydantic import ValidationError
+from pydantic import ValidationError, BaseModel
 from .parser import ParseJson
 from .mask import (
     built_table, generate_name, built_prompt,
     generate_param, built_string)
 from llm_sdk import Small_LLM_Model
+from pathlib import Path
+import json
+
+
+class Output(BaseModel):
+    prompt: str
+    name: str
+    parameters: dict[str, float | str]
 
 
 def parse_arg(arg_to_read: list[str]) -> Namespace:
@@ -49,37 +57,59 @@ def parse_arg(arg_to_read: list[str]) -> Namespace:
     )
     return arg_parse.parse_args(arg_to_read)
 
+def write_output(result: list[Output], path: str) -> None:
+    output_list = [output.model_dump() for output in result]
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(output_list, file, indent=2)
+        print("Result in output file successfully")
+    except OSError as e:
+        raise Exception(e)
+
+
 if __name__ == "__main__":
-    # try:
-    ids_nb = {}
-    arg_parse = parse_arg(sys.argv[1:])
-    parse_json = ParseJson()
-    functions = parse_json.load_file(arg_parse.functions_definition)
-    parse_json.parse_f_definition(functions)
-    prompts = parse_json.load_file(arg_parse.input)
-    parse_json.parse_prompt(prompts)
-    llm = Small_LLM_Model()
-    table = built_table(llm, parse_json._functions_name)
-    max_step = 100
-    for c in "0123456789.-":
-        ids = llm.encode(c).tolist()[0]
-        if len(ids) != 1:
-            raise Exception("Invalid parameter")
-        ids_nb[ids[0]] = c
-    ids_quote = llm.encode('"').tolist()[0]
-    ids_comma = llm.encode(",").tolist()[0]
-    ids_accolade = llm.encode("}").tolist()[0]
-    for request in parse_json._prompt:
-        text = built_prompt(parse_json._functions_name, request.prompt)
-        prompt_id = llm.encode(text).tolist()[0]
-        name_decoded = generate_name(llm, prompt_id, table, ids_quote[0], max_step)
-        print(name_decoded)
-        string, candidate_str, length = built_string(llm, ids_quote[0])
-        param = generate_param(
-            llm, parse_json._functions_name[name_decoded],
-            prompt_id + table[name_decoded], ids_nb, ids_comma[0],
-            ids_accolade[0], ids_quote[0], candidate_str, string, max_step)
-        print(param)
-    # except (BaseException, ValidationError) as e:
-        # print(f"Error: {e}")
-        # sys.exit(1)
+    try:
+        ids_nb = {}
+        arg_parse = parse_arg(sys.argv[1:])
+        parse_json = ParseJson()
+        result = []
+        functions = parse_json.load_file(arg_parse.functions_definition)
+        parse_json.parse_f_definition(functions)
+        prompts = parse_json.load_file(arg_parse.input)
+        parse_json.parse_prompt(prompts)
+        llm = Small_LLM_Model()
+        table = built_table(llm, parse_json._functions_name)
+        max_step = 30
+        for c in "0123456789.-":
+            ids = llm.encode(c).tolist()[0]
+            if len(ids) != 1:
+                raise Exception("Invalid parameter")
+            ids_nb[ids[0]] = c
+        ids_quote = llm.encode('"').tolist()[0]
+        ids_comma = llm.encode(",").tolist()[0]
+        ids_accolade = llm.encode("}").tolist()[0]
+        string, candidate_str, ids_end, length = built_string(llm, ids_quote[0])
+        for i, request in enumerate(parse_json._prompt):
+            try:
+                text = built_prompt(parse_json._functions_name, request.prompt)
+                prompt_id = llm.encode(text).tolist()[0]
+                name_decoded = generate_name(llm, prompt_id, table, ids_quote[0], max_step)
+                param = generate_param(
+                    llm, parse_json._functions_name[name_decoded],
+                    prompt_id + table[name_decoded], ids_nb, ids_comma[0],
+                    ids_accolade[0], ids_end, candidate_str, string, max_step)
+                output = Output(
+                    prompt=request.prompt,
+                    name=name_decoded,
+                    parameters=param)
+                result.append(output)
+            except Exception as e:
+                sys.stderr.write(f"Error in prompt {i}, ignored ({request.prompt}): {e}")
+        write_output(result, arg_parse.output)
+    except (Exception, ValidationError) as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+    except BaseException:
+        print("\nGoodbye...")
+        sys.exit(1)

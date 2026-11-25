@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:13:50 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/24 15:51:12 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/25 09:38:14 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -45,7 +45,10 @@ def built_prompt(
     function: dict[str, FunctionDefinition],
     request: str
 ) -> str:
-    text = "Select the function that best matches the user's request.\n"
+    text = f"Select the function that best matches the user's request,"
+    f"then fill its parameters. A string parameter is copied from the request when the"
+    f"request quotes it; when the request describes a pattern, write a short"
+    f"regex. Stop each value as soon as it is complete.\n"
     text += "Available functions:\n"
     for f in function.values():
         params = ", ".join(
@@ -88,25 +91,28 @@ def is_valid(state: State) -> bool:
 
 def built_string(
     llm: Small_LLM_Model, ids_quote: int
-) -> tuple[list[str], set[int], int]:
+) -> tuple[list[str], set[int], set[int], int]:
     length = len(llm.get_logits_from_input_ids([ids_quote]))
     string = [""] * length
     for _id in range(length):
         string[_id] = llm.decode([_id])
     ids_string: set[int] = set()
+    ids_end: set[int] = set()
     for _id in range(length):
         s = string[_id]
         if not s:
             continue
-        if '"' in s:
-            continue
         if "\ufffd" in s:
             continue
-        if any(ord(c) < 32 or ord(c) == 127 for c in s):
+        before = s.split('"', 1)[0]
+        if any(ord(c) < 32 or ord(c) == 127 for c in before):
             continue
-        ids_string.add(_id)
-    candidate_str = ids_string | {ids_quote}
-    return (string, candidate_str, length)
+        if '"' in s:
+            ids_end.add(_id)
+        else:
+            ids_string.add(_id)
+    candidate_str = ids_string | ids_end
+    return (string, candidate_str, ids_end, length)
 
 def token_autorised_param(state: str, ids_nb: dict[int, str], end_id: int) -> set[int]:
     candidate = set()
@@ -172,17 +178,21 @@ def generate_string(
     text: list[int],
     candidate_str: set[int],
     string: list[str],
-    ids_quote: int,
+    ids_end: int,
     max_step: int
 ) -> (str, list[int]):
     value = ""
     mask = mask_array(candidate_str, len(string))
     context = text
-    for _ in range(max_step):
+    for step in range(max_step):
         logits = llm.get_logits_from_input_ids(context)
         masks = [m + l for m, l in zip(mask, logits)]
         token = max(range(len(masks)), key=masks.__getitem__)
-        if token == ids_quote:
+        if token in ids_end:
+            rest = string[token].split('"', 1)[0]
+            if rest:
+                value += rest
+                context = context + llm.encode(rest).tolist()[0]
             return (value, context)
         value += string[token]
         context = context + [token]
@@ -196,7 +206,7 @@ def generate_param(
     ids_nb: dict[int, str],
     ids_comma: int,
     ids_accolade: int,
-    ids_quote: int,
+    ids_end: int,
     candidate_str: set[int],
     string: list[str],
     max_step: int
@@ -212,7 +222,11 @@ def generate_param(
         elif parameters.type == "string":
             context = context + llm.encode('"').tolist()[0]
             (value, context) = generate_string(
-                llm, context, candidate_str, string, ids_quote, max_step)
+                llm, context, candidate_str, string, ids_end, max_step)
+            try:
+                value = json.loads('"' + value + '"')
+            except json.JSONDecodeError:
+                pass
             context = context + llm.encode('"').tolist()[0]
             result[name] = value
         else:

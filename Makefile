@@ -6,7 +6,7 @@
 #    By: eralaima <eralaima@student.42antananari    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/18 08:31:10 by eralaima          #+#    #+#              #
-#    Updated: 2026/11/25 12:00:32 by eralaima         ###   ########.fr        #
+#    Updated: 2026/11/25 15:01:13 by eralaima         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -34,15 +34,17 @@ debug:
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} +
 	find . -type d -name .mypy_cache -exec rm -rf {} +
+	find . -type d -name .venv -exec rm -rf {} +
 
 lint:
-	uv run flake8 . --exclude=.venv
+	uv run flake8 . --exclude=llm_sdk
 	uv run mypy . --warn-return-any \
 		--warn-unused-ignores \
 		--ignore-missing-imports \
 		--disallow-untyped-defs \
-		--check-untyped-defs
+		--check-untyped-defs \
+		--exclude=llm_sdk
 
 lint-strict:
-	uv run flake8 . --exclude=.venv
-	uv run mypy . --strict
+	uv run flake8 . --exclude=llm_sdk
+	uv run mypy . --strict --exclude=llm_sdk

@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 12:04:50 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/25 13:01:04 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -38,10 +38,8 @@ class ParseJson:
                 self._functions_name[function['name']] = definition
             except KeyError as e:
                 raise Exception(f"Missing of key {e}")
-        # print(self._functions_name)
 
     def parse_prompt(self, content: Any) -> None:
         for prompt in content:
-            calling = FunctionCalling(prompt = prompt['prompt'])
+            calling = FunctionCalling(prompt=prompt['prompt'])
             self._prompt.append(calling)
-        # print(self._prompt)

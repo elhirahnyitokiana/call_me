@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:13:50 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 09:38:14 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/25 14:33:06 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -15,15 +15,25 @@
 from llm_sdk import Small_LLM_Model
 from enum import Enum, auto
 import json
+from .models import FunctionDefinition
+from typing import Any
 
 
-def built_table(llm: Small_LLM_Model, function: dict[str, FunctionDefinition]) -> dict[str, list[int]]:
+def built_table(
+    llm: Small_LLM_Model,
+    function: dict[str, FunctionDefinition]
+) -> dict[str, list[int]]:
     table: dict[str, list[int]] = {}
     for f in function:
         table[f] = llm.encode(f).tolist()[0]
     return table
 
-def token_autorised(table: dict[str, list[int]], genered: list[int], end_id: int) -> set[int]:
+
+def token_autorised(
+    table: dict[str, list[int]],
+    genered: list[int],
+    end_id: int
+) -> set[int]:
     candidate: set[int] = set()
     n = len(genered)
     for ids in table.values():
@@ -33,6 +43,7 @@ def token_autorised(table: dict[str, list[int]], genered: list[int], end_id: int
             else:
                 candidate.add(ids[n])
     return candidate
+
 
 def mask_array(candidate: set[int], height: int) -> list[float]:
     array: list[float] = [float("-inf")] * height
@@ -45,10 +56,11 @@ def built_prompt(
     function: dict[str, FunctionDefinition],
     request: str
 ) -> str:
-    text = f"Select the function that best matches the user's request,"
-    f"then fill its parameters. A string parameter is copied from the request when the"
-    f"request quotes it; when the request describes a pattern, write a short"
-    f"regex. Stop each value as soon as it is complete.\n"
+    text = "Select the function that best matches the user's request,"
+    "then fill its parameters. A string parameter is copied from the"
+    "request when the request quotes it; when the request"
+    "describes a pattern, write a short regex."
+    "Stop each value as soon as it is complete.\n"
     text += "Available functions:\n"
     for f in function.values():
         params = ", ".join(
@@ -59,6 +71,7 @@ def built_prompt(
     text += "\n"
     text += '{"prompt": "' + json.dumps(request) + '", "name": "'
     return text
+
 
 class State(Enum):
     BEGIN = auto()
@@ -81,13 +94,16 @@ AFTER_DIGIT_ASCII: dict[State, State] = {
     State.DOUBLE: State.DOUBLE
 }
 
+
 def check_state(state: State, char: str) -> State | None:
     if len(char) == 1 and char in DIGIT_ASCII:
         return AFTER_DIGIT_ASCII.get(state)
     return OTHER_ASCII.get((state, char))
 
+
 def is_valid(state: State) -> bool:
     return state in (State.INTEGER, State.DOUBLE)
+
 
 def built_string(
     llm: Small_LLM_Model, ids_quote: int
@@ -114,7 +130,12 @@ def built_string(
     candidate_str = ids_string | ids_end
     return (string, candidate_str, ids_end, length)
 
-def token_autorised_param(state: str, ids_nb: dict[int, str], end_id: int) -> set[int]:
+
+def token_autorised_param(
+    state: State,
+    ids_nb: dict[int, str],
+    end_id: int
+) -> set[int]:
     candidate = set()
     for _id, char in ids_nb.items():
         if check_state(state, char) is not None:
@@ -125,13 +146,14 @@ def token_autorised_param(state: str, ids_nb: dict[int, str], end_id: int) -> se
         candidate.add(end_id)
     return candidate
 
+
 def generate_name(
     llm: Small_LLM_Model,
     prompt_id: list[int],
     table: dict[str, list[int]],
     end_id: int,
     max_step: int
-) -> str:
+) -> Any:
     generated: list[int] = []
     for _ in range(max_step):
         concatenation = prompt_id + generated
@@ -145,14 +167,15 @@ def generate_name(
         generated.append(token)
     return llm.decode(generated)
 
+
 def generate_number(
     llm: Small_LLM_Model,
     text: list[int],
     ids_nb: dict[int, str],
     end_id: int,
     max_step: int
-) -> (float, tuple[float, list[int]]):
-    state = State.BEGIN
+) -> tuple[float, list[int]]:
+    state: State = State.BEGIN
     value = ""
     context = text
     for _ in range(max_step):
@@ -164,23 +187,25 @@ def generate_number(
         if token == end_id:
             break
         char = ids_nb[token]
-        state = check_state(state, char)
-        if state is None:
+        state_check = check_state(state, char)
+        if state_check is None:
             break
+        state = state_check
         value = value + char
         context = context + [token]
     if not is_valid(state):
         raise Exception("Invalid state")
     return (float(value), context)
 
+
 def generate_string(
     llm: Small_LLM_Model,
     text: list[int],
     candidate_str: set[int],
     string: list[str],
-    ids_end: int,
+    ids_end: set[int],
     max_step: int
-) -> (str, list[int]):
+) -> tuple[str, list[int]]:
     value = ""
     mask = mask_array(candidate_str, len(string))
     context = text
@@ -199,6 +224,8 @@ def generate_string(
     raise ValueError(
         f"String value not closed after {max_step} tokens: {value!r}"
     )
+
+
 def generate_param(
     llm: Small_LLM_Model,
     function: FunctionDefinition,
@@ -206,19 +233,21 @@ def generate_param(
     ids_nb: dict[int, str],
     ids_comma: int,
     ids_accolade: int,
-    ids_end: int,
+    ids_end: set[int],
     candidate_str: set[int],
     string: list[str],
     max_step: int
-) -> dict[str, float]:
+) -> dict[str, float | str]:
     context = context + llm.encode('", "parameters": {').tolist()[0]
-    result: dict[str, float] = {}
+    result: dict[str, float | str] = {}
     for i, (name, parameters) in enumerate(function.parameters.items()):
         context = context + llm.encode('"' + name + '": ').tolist()[0]
-        end_id = ids_accolade if i == len(function.parameters) - 1 else ids_comma
+        end_id = ids_accolade if i == len(
+            function.parameters) - 1 else ids_comma
         if parameters.type == "number":
-            (value, context) = generate_number(llm, context, ids_nb, end_id, max_step)
-            result[name] = value
+            (nb, context) = generate_number(
+                llm, context, ids_nb, end_id, max_step)
+            result[name] = nb
         elif parameters.type == "string":
             context = context + llm.encode('"').tolist()[0]
             (value, context) = generate_string(
@@ -234,5 +263,3 @@ def generate_param(
         if i != len(function.parameters) - 1:
             context = context + llm.encode(", ").tolist()[0]
     return result
-    
-        

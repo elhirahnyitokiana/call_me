@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 12:02:46 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/25 14:25:41 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -57,6 +57,7 @@ def parse_arg(arg_to_read: list[str]) -> Namespace:
     )
     return arg_parse.parse_args(arg_to_read)
 
+
 def write_output(result: list[Output], path: str) -> None:
     output_list = [output.model_dump() for output in result]
     try:
@@ -89,12 +90,14 @@ if __name__ == "__main__":
         ids_quote = llm.encode('"').tolist()[0]
         ids_comma = llm.encode(",").tolist()[0]
         ids_accolade = llm.encode("}").tolist()[0]
-        string, candidate_str, ids_end, length = built_string(llm, ids_quote[0])
+        string, candidate_str, ids_end, length = built_string(
+            llm, ids_quote[0])
         for i, request in enumerate(parse_json._prompt):
             try:
                 text = built_prompt(parse_json._functions_name, request.prompt)
                 prompt_id = llm.encode(text).tolist()[0]
-                name_decoded = generate_name(llm, prompt_id, table, ids_quote[0], max_step)
+                name_decoded = generate_name(
+                    llm, prompt_id, table, ids_quote[0], max_step)
                 param = generate_param(
                     llm, parse_json._functions_name[name_decoded],
                     prompt_id + table[name_decoded], ids_nb, ids_comma[0],
@@ -105,7 +108,8 @@ if __name__ == "__main__":
                     parameters=param)
                 result.append(output)
             except Exception as e:
-                sys.stderr.write(f"Error in prompt {i}, ignored ({request.prompt}): {e}")
+                sys.stderr.write(
+                    f"Error in prompt {i}, ignored ({request.prompt}): {e}")
         write_output(result, arg_parse.output)
     except (Exception, ValidationError) as e:
         print(f"Error: {e}")

@@ -7,19 +7,20 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/26 10:00:38 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/26 14:17:17 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 from argparse import ArgumentParser, Namespace
 import sys
-from pydantic import ValidationError, BaseModel
+from pydantic import ValidationError
 from .parser import ParseJson
 from .mask import (
     built_table, generate_name, built_prompt,
     generate_param, built_string)
 from llm_sdk import Small_LLM_Model
 from pathlib import Path
+from .models import Output
 import json
 from .banner import animate_banner
 import typing
@@ -27,12 +28,6 @@ import typing
 
 top_line = f"\n{'═' * 150}\n"
 bottom_line = f"\n{'~' * 150}\n"
-
-
-class Output(BaseModel):
-    prompt: str
-    name: str
-    parameters: dict[str, float | str]
 
 
 def parse_arg(arg_to_read: list[str]) -> Namespace:

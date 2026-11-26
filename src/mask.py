@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:13:50 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 14:33:06 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/26 15:25:04 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -23,13 +23,14 @@ def built_table(
     llm: Small_LLM_Model,
     function: dict[str, FunctionDefinition]
 ) -> dict[str, list[int]]:
+    """Encoding all function definition by llm."""
     table: dict[str, list[int]] = {}
     for f in function:
         table[f] = llm.encode(f).tolist()[0]
     return table
 
 
-def token_autorised(
+def token_authorized(
     table: dict[str, list[int]],
     genered: list[int],
     end_id: int
@@ -56,11 +57,12 @@ def built_prompt(
     function: dict[str, FunctionDefinition],
     request: str
 ) -> str:
-    text = "Select the function that best matches the user's request,"
-    "then fill its parameters. A string parameter is copied from the"
-    "request when the request quotes it; when the request"
-    "describes a pattern, write a short regex."
-    "Stop each value as soon as it is complete.\n"
+    text = (
+        "Select the function that best matches the user's request"
+        "Write the parameters that best matches with the type of"
+        "function parameters request"
+        "and the correct value in the correct regex if necessary"
+    )
     text += "Available functions:\n"
     for f in function.values():
         params = ", ".join(
@@ -131,7 +133,7 @@ def built_string(
     return (string, candidate_str, ids_end, length)
 
 
-def token_autorised_param(
+def token_authorized_param(
     state: State,
     ids_nb: dict[int, str],
     end_id: int
@@ -140,8 +142,6 @@ def token_autorised_param(
     for _id, char in ids_nb.items():
         if check_state(state, char) is not None:
             candidate.add(_id)
-        if check_state(state, char) is None:
-            break
     if is_valid(state):
         candidate.add(end_id)
     return candidate
@@ -158,7 +158,7 @@ def generate_name(
     for _ in range(max_step):
         concatenation = prompt_id + generated
         logits = llm.get_logits_from_input_ids(concatenation)
-        candidate = token_autorised(table, generated, end_id)
+        candidate = token_authorized(table, generated, end_id)
         mask = mask_array(candidate, len(logits))
         masks = [m + l for m, l in zip(mask, logits)]
         token = max(range(len(masks)), key=masks.__getitem__)
@@ -180,7 +180,7 @@ def generate_number(
     context = text
     for _ in range(max_step):
         logits = llm.get_logits_from_input_ids(context)
-        candidate = token_autorised_param(state, ids_nb, end_id)
+        candidate = token_authorized_param(state, ids_nb, end_id)
         mask = mask_array(candidate, len(logits))
         masks = [m + l for m, l in zip(mask, logits)]
         token = max(range(len(masks)), key=masks.__getitem__)
@@ -244,7 +244,7 @@ def generate_param(
         context = context + llm.encode('"' + name + '": ').tolist()[0]
         end_id = ids_accolade if i == len(
             function.parameters) - 1 else ids_comma
-        if parameters.type == "number":
+        if parameters.type == "number" or parameters.type == "integer":
             (nb, context) = generate_number(
                 llm, context, ids_nb, end_id, max_step)
             result[name] = nb

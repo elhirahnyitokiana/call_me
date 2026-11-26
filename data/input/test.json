@@ -1,11 +1,6 @@
 [
     {
-        "prompt": ""
-    },
-    {
-        "prompt": "What is the sum of 265 and 345?"
-    },  
-    {   
-        "prompt": "Greet shrek"
+        "prompt": "Replace all vowels in 'Programming is fun' with asterisks",
+        "dfd": "dfd"
     }
 ]

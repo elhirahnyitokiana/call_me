@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 15:35:56 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/26 10:00:38 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -22,73 +22,11 @@ from llm_sdk import Small_LLM_Model
 from pathlib import Path
 import json
 from .banner import animate_banner
+import typing
 
 
-BANNER = "\n".join([
-    (
-        r" ██████╗     ██████╗     ██╗         ██╗            "
-        r"███╗   ███╗    ███████╗       "
-        r"███╗   ███╗    ██████╗     ██╗   ██╗    ██████╗     ███████╗   "
-    ),
-    (
-        r"██╔════╝    ██╔═══██╗    ██║         ██║            "
-        r"████╗ ████║    ██╔════╝       "
-        r"████╗ ████║    ██╔═══██╗    ╚██╗ ██╔╝    ██╔══██╗    ██╔════╝   "
-    ),
-    (
-        r"██║         ████████║    ██║         ██║            "
-        r"██╔████╔██║    █████╗         "
-        r"██╔████╔██║    ████████║     ╚████╔╝     ██████╔╝    █████╗     "
-    ),
-    (
-        r"██║         ██╔═══██║    ██║         ██║            "
-        r"██║╚██╔╝██║    ██╔══╝         "
-        r"██║╚██╔╝██║    ██╔═══██║      ╚██╔╝      ██╔══██╗    ██╔══╝     "
-    ),
-    (
-        r"╚██████╗    ██║   ██║    ███████╗    ███████╗       "
-        r"██║ ╚═╝ ██║    ███████╗       "
-        r"██║ ╚═╝ ██║    ██║   ██║       ██║       ██████╔╝    ███████╗   "
-    ),
-    (
-        r" ╚═════╝    ╚═╝   ╚═╝    ╚══════╝    ╚══════╝       "
-        r"╚═╝     ╚═╝    ╚══════╝       "
-        r"╚═╝     ╚═╝    ╚═╝   ╚═╝       ╚═╝       ╚═════╝     ╚══════╝   "
-    ),
-])
-
-
-GOODBYE_BANNER = "\n".join([
-    (
-        r"  ██████╗  ██████╗  ██████╗  ██████╗  "
-        r"██████╗  ██╗   ██╗ ███████╗"
-    ),
-    (
-        r" ██╔════╝ ██╔═══██╗██╔═══██╗ ██╔══██╗ "
-        r"██╔══██╗ ╚██╗ ██╔╝ ██╔════╝"
-    ),
-    (
-        r" ██║  ███╗██║   ██║██║   ██║ ██║  ██║ "
-        r"██████╔╝  ╚████╔╝  █████╗  "
-    ),
-    (
-        r" ██║   ██║██║   ██║██║   ██║ ██║  ██║ "
-        r"██╔══██╗   ╚██╔╝   ██╔══╝  "
-    ),
-    (
-        r" ╚██████╔╝╚██████╔╝╚██████╔╝ ██████╔╝ "
-        r"██████╔╝    ██║    ███████╗"
-    ),
-    (
-        r"  ╚═════╝  ╚═════╝  ╚═════╝  ╚═════╝  "
-        r"╚═════╝     ╚═╝    ╚══════╝"
-    ),
-])
-
-CLEAR_SCREEN = "\033[2J\033[H"
-SHOW_CURSOR = "\033[?25h"
-CYAN_BOLD = "\033[1;96m"
-RESET = "\033[0m"
+top_line = f"\n{'═' * 150}\n"
+bottom_line = f"\n{'~' * 150}\n"
 
 
 class Output(BaseModel):
@@ -131,14 +69,16 @@ def write_output(result: list[Output], path: str) -> None:
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as file:
-            json.dump(output_list, file, indent=2)
-        animate_banner(BANNER)
+            json.dump(output_list, file, indent=2, ensure_ascii=False)
     except OSError as e:
         raise Exception(e)
 
 
 if __name__ == "__main__":
     try:
+        with open("src/banner.txt", "r") as b:
+            banner: typing.Any = b.read()
+            animate_banner(banner)
         ids_nb = {}
         arg_parse = parse_arg(sys.argv[1:])
         parse_json = ParseJson()
@@ -162,19 +102,29 @@ if __name__ == "__main__":
             llm, ids_quote[0])
         for i, request in enumerate(parse_json._prompt):
             try:
-                text = built_prompt(parse_json._functions_name, request.prompt)
-                prompt_id = llm.encode(text).tolist()[0]
-                name_decoded = generate_name(
-                    llm, prompt_id, table, ids_quote[0], max_step)
-                param = generate_param(
-                    llm, parse_json._functions_name[name_decoded],
-                    prompt_id + table[name_decoded], ids_nb, ids_comma[0],
-                    ids_accolade[0], ids_end, candidate_str, string, max_step)
-                output = Output(
-                    prompt=request.prompt,
-                    name=name_decoded,
-                    parameters=param)
-                result.append(output)
+                print(top_line)
+                if request.prompt:
+                    print(f"{'\tPROMPT': <12}{request.prompt}")
+                    text = built_prompt(
+                        parse_json._functions_name, request.prompt)
+                    prompt_id = llm.encode(text).tolist()[0]
+                    name_decoded = generate_name(
+                        llm, prompt_id, table, ids_quote[0], max_step)
+                    print(f"{'\tNAME': <12}{name_decoded}")
+                    param = generate_param(
+                        llm, parse_json._functions_name[name_decoded],
+                        prompt_id + table[name_decoded], ids_nb, ids_comma[0],
+                        ids_accolade[0], ids_end,
+                        candidate_str, string, max_step)
+                    print(f"{'\tPARAMETERS': <12}{param}")
+                    output = Output(
+                        prompt=request.prompt,
+                        name=name_decoded,
+                        parameters=param)
+                    result.append(output)
+                    print(bottom_line)
+                else:
+                    print("Unknown function")
             except Exception as e:
                 sys.stderr.write(
                     f"Error in prompt {i}, ignored ({request.prompt}): {e}")
@@ -183,8 +133,7 @@ if __name__ == "__main__":
         print(f"Error: {e}")
         sys.exit(1)
     except BaseException:
-        sys.stdout.write(
-            f"{CLEAR_SCREEN}{SHOW_CURSOR}"
-            f"{CYAN_BOLD}{GOODBYE_BANNER}{RESET}\n"
-        )
+        with open("src/goodbye.txt", "r") as g:
+            goodbye: typing.Any = g.read()
+            sys.stdout.write(goodbye)
         sys.stdout.flush()

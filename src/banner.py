@@ -7,14 +7,14 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/25 15:16:44 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 15:19:36 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/27 16:00:14 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import sys
 import time
 
-
+CLEAR = "\033c"
 CYAN = "\033[96m"
 WHITE_BOLD = "\033[1;97m"
 BLUE = "\033[34m"

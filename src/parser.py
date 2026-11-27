@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 13:01:04 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/27 14:53:48 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -30,6 +30,8 @@ class ParseJson:
     def parse_f_definition(self, content: Any) -> None:
         for function in content:
             try:
+                if function.keys() not in ["name", "description", "parameters", "returns"]:
+                    raise Exception("Unknown key")
                 definition = FunctionDefinition(
                     name=function['name'],
                     description=function['description'],
@@ -41,5 +43,7 @@ class ParseJson:
 
     def parse_prompt(self, content: Any) -> None:
         for prompt in content:
+            if prompt.keys() != "prompt":
+                raise Exception("Unknown key")
             calling = FunctionCalling(prompt=prompt['prompt'])
             self._prompt.append(calling)

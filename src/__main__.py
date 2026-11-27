@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/26 14:17:17 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/27 14:51:34 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -70,65 +70,65 @@ def write_output(result: list[Output], path: str) -> None:
 
 
 if __name__ == "__main__":
-    try:
-        with open("src/banner.txt", "r") as b:
-            banner: typing.Any = b.read()
-            animate_banner(banner)
-        ids_nb = {}
-        arg_parse = parse_arg(sys.argv[1:])
-        parse_json = ParseJson()
-        result = []
-        functions = parse_json.load_file(arg_parse.functions_definition)
-        parse_json.parse_f_definition(functions)
-        prompts = parse_json.load_file(arg_parse.input)
-        parse_json.parse_prompt(prompts)
-        llm = Small_LLM_Model()
-        table = built_table(llm, parse_json._functions_name)
-        max_step = 30
-        for c in "0123456789.-":
-            ids = llm.encode(c).tolist()[0]
-            if len(ids) != 1:
-                raise Exception("Invalid parameter")
-            ids_nb[ids[0]] = c
-        ids_quote = llm.encode('"').tolist()[0]
-        ids_comma = llm.encode(",").tolist()[0]
-        ids_accolade = llm.encode("}").tolist()[0]
-        string, candidate_str, ids_end, length = built_string(
-            llm, ids_quote[0])
-        for i, request in enumerate(parse_json._prompt):
-            try:
-                print(top_line)
-                if request.prompt:
-                    print(f"{'\tPROMPT': <12}{request.prompt}")
-                    text = built_prompt(
-                        parse_json._functions_name, request.prompt)
-                    prompt_id = llm.encode(text).tolist()[0]
-                    name_decoded = generate_name(
-                        llm, prompt_id, table, ids_quote[0], max_step)
-                    print(f"{'\tNAME': <12}{name_decoded}")
-                    param = generate_param(
-                        llm, parse_json._functions_name[name_decoded],
-                        prompt_id + table[name_decoded], ids_nb, ids_comma[0],
-                        ids_accolade[0], ids_end,
-                        candidate_str, string, max_step)
-                    print(f"{'\tPARAMETERS': <12}{param}")
-                    output = Output(
-                        prompt=request.prompt,
-                        name=name_decoded,
-                        parameters=param)
-                    result.append(output)
-                    print(bottom_line)
-                else:
-                    print("Unknown function")
-            except Exception as e:
-                sys.stderr.write(
-                    f"Error in prompt {i}, ignored ({request.prompt}): {e}")
-        write_output(result, arg_parse.output)
-    except (Exception, ValidationError) as e:
-        print(f"Error: {e}")
-        sys.exit(1)
-    except BaseException:
-        with open("src/goodbye.txt", "r") as g:
-            goodbye: typing.Any = g.read()
-            sys.stdout.write(goodbye)
-        sys.stdout.flush()
+    # try:
+    with open("src/banner.txt", "r") as b:
+        banner: typing.Any = b.read()
+        animate_banner(banner)
+    ids_nb = {}
+    arg_parse = parse_arg(sys.argv[1:])
+    parse_json = ParseJson()
+    result = []
+    functions = parse_json.load_file(arg_parse.functions_definition)
+    parse_json.parse_f_definition(functions)
+    prompts = parse_json.load_file(arg_parse.input)
+    parse_json.parse_prompt(prompts)
+    llm = Small_LLM_Model()
+    table = built_table(llm, parse_json._functions_name)
+    max_step = 30
+    for c in "0123456789.-":
+        ids = llm.encode(c).tolist()[0]
+        if len(ids) != 1:
+            raise Exception("Invalid parameter")
+        ids_nb[ids[0]] = c
+    ids_quote = llm.encode('"').tolist()[0]
+    ids_comma = llm.encode(",").tolist()[0]
+    ids_accolade = llm.encode("}").tolist()[0]
+    string, candidate_str, ids_end, length = built_string(
+        llm, ids_quote[0])
+    for i, request in enumerate(parse_json._prompt):
+        try:
+            print(top_line)
+            if request.prompt:
+                print(f"{'\tPROMPT': <12}{request.prompt}")
+                text = built_prompt(
+                    parse_json._functions_name, request.prompt)
+                prompt_id = llm.encode(text).tolist()[0]
+                name_decoded = generate_name(
+                    llm, prompt_id, table, ids_quote[0], max_step)
+                print(f"{'\tNAME': <12}{name_decoded}")
+                param = generate_param(
+                    llm, parse_json._functions_name[name_decoded],
+                    prompt_id + table[name_decoded], ids_nb, ids_comma[0],
+                    ids_accolade[0], ids_end,
+                    candidate_str, string, max_step)
+                print(f"{'\tPARAMETERS': <12}{param}")
+                output = Output(
+                    prompt=request.prompt,
+                    name=name_decoded,
+                    parameters=param)
+                result.append(output)
+                print(bottom_line)
+            else:
+                print("Unknown function")
+        except Exception as e:
+            sys.stderr.write(
+                f"Error in prompt {i}, ignored ({request.prompt}): {e}")
+    write_output(result, arg_parse.output)
+    # except (Exception, ValidationError) as e:
+    #     print(f"Error: {e}")
+    #     sys.exit(1)
+    # except BaseException:
+    #     with open("src/goodbye.txt", "r") as g:
+    #         goodbye: typing.Any = g.read()
+    #         sys.stdout.write(goodbye)
+    #     sys.stdout.flush()

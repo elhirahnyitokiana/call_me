@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:13:50 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/26 15:25:04 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/27 14:48:27 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -244,10 +244,13 @@ def generate_param(
         context = context + llm.encode('"' + name + '": ').tolist()[0]
         end_id = ids_accolade if i == len(
             function.parameters) - 1 else ids_comma
-        if parameters.type == "number" or parameters.type == "integer":
+        if parameters.type in ["number", "integer"]:
             (nb, context) = generate_number(
                 llm, context, ids_nb, end_id, max_step)
-            result[name] = nb
+            if parameters.type == "integer":
+                result[name] = int(nb)
+            else:               
+                result[name] = nb
         elif parameters.type == "string":
             context = context + llm.encode('"').tolist()[0]
             (value, context) = generate_string(

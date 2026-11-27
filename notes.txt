@@ -52,3 +52,9 @@ clear screen :
 """
 print("\033c")
 """
+
+
+
+
+y a une erreur lint dans nask.py
+

@@ -12,4 +12,6 @@ wheels/
 uv.lock
 
 # Output file
+
 data/output/*
+data/output

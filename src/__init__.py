@@ -7,8 +7,17 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:11:47 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/25 15:18:18 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/30 10:38:14 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
+
+"""Provide the modules of the function calling project.
+
+Submodules:
+    parser: Loading and validation of the JSON input files.
+    models: Pydantic models for requests, definitions and outputs.
+    banner: ASCII banner and its terminal animation.
+"""
+
 
 __all__ = ["parser", "models", "banner"]

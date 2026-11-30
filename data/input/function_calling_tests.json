@@ -1,9 +1,9 @@
 [
   {
-    "prompt": "Replace all numbers in \"Hello 34 I'm 233 years old\" with NUMBERS"
+    "prompt": "What is the sum of 2_50 and 34?"
   },
   {
-    "prompt": "What is the sum of -265 and 34?"
+    "prompt": "Substitute the word '##' with 'dog' in 'The ## sat on the mat with another ##'"
   },
   {
     "prompt": "Greet shrek"
@@ -30,6 +30,6 @@
     "prompt": "Replace all vowels in 'Programming is fun' with asterisks"
   },
   {
-    "prompt": "Substitute the word 'cat' with 'dog' in 'The cat sat on the mat with another cat'"
+    "prompt": "Replace all numbers in \"Hello 34 I'm 233 years old\" with NUMBERS"
   }
 ]

@@ -7,9 +7,12 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/25 15:16:44 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/27 16:00:14 by eralaima           ###   ########.fr      #
+#   Updated: 2026/11/30 10:39:36 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
+
+"""Provide the ASCII banner and its terminal animation."""
+
 
 import sys
 import time
@@ -24,6 +27,16 @@ SHOW_CURSOR = "\033[?25h"
 
 
 def animate_banner(banner: str) -> None:
+    """Display a banner with a two-phase terminal animation.
+
+    Reveal the banner column by column in cyan, then sweep a bright
+    beam across it from left to right. The banner ends in bold white.
+
+    Args:
+        banner: Multi-line ASCII art to animate. Leading and trailing
+            newlines are ignored.
+    """
+    print(CLEAR)
     lines = banner.strip("\n").splitlines()
     height = len(lines)
     width = max(len(line) for line in lines)

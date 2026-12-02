@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:10:44 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/30 10:40:18 by eralaima           ###   ########.fr      #
+#   Updated: 2026/12/02 08:20:11 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -19,7 +19,12 @@ and describe the structure of the generated output.
 
 
 from typing import Literal
-from pydantic import BaseModel, ConfigDict
+import sys
+try:
+    from pydantic import BaseModel, ConfigDict
+except ModuleNotFoundError as e:
+    print(f"Error: {e}")
+    sys.exit(1)
 
 
 class FunctionCalling(BaseModel):

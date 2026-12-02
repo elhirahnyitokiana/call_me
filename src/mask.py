@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/19 13:13:50 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/30 10:39:59 by eralaima           ###   ########.fr      #
+#   Updated: 2026/12/01 14:54:32 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -19,7 +19,11 @@ validated by a state machine and strings by token filtering.
 """
 
 
-from llm_sdk import Small_LLM_Model
+try:
+    from llm_sdk import Small_LLM_Model
+except ModuleNotFoundError as e:
+    print(f"Error: {e}")
+    sys.exit(1)
 from enum import Enum, auto
 import json
 from .models import FunctionDefinition
@@ -102,7 +106,10 @@ def mask_array(candidate: set[int], height: int) -> list[float]:
     """
     array: list[float] = [float("-inf")] * height
     for _id in candidate:
-        array[_id] = 0.0
+        try:
+            array[_id] = 0.0
+        except IndexError:
+            break
     return array
 
 
@@ -274,6 +281,25 @@ def built_string(
     return (string, candidate_str, ids_end, length)
 
 
+def built_bool(llm: Small_LLM_Model) -> dict[str, list[int]]:
+    """Encode the boolean literals into token ids.
+
+    Tokenize ``" true"`` and ``" false"`` with the tokenizer of ``llm``.
+    Each literal keeps its leading space, so the ids match a boolean
+    written after ``"name":`` in the generated JSON.
+
+    Args:
+        llm: Model whose tokenizer is used to encode the literals.
+
+    Returns:
+        A dictionary with the keys ``"true"`` and ``"false"``, each
+        mapped to its list of token ids.
+    """
+    true = llm.encode(" true").tolist()[0]
+    false = llm.encode(" false").tolist()[0]
+    return {"true": true, "false": false}
+
+
 def token_authorized_param(
     state: State,
     ids_nb: dict[int, str],
@@ -377,6 +403,7 @@ def generate_number(
     state: State = State.BEGIN
     value = ""
     context = text
+    finished = False
     for _ in range(max_step):
         logits = llm.get_logits_from_input_ids(context)
         candidate = token_authorized_param(state, ids_nb, end_id)
@@ -384,6 +411,7 @@ def generate_number(
         masks = [m + l for m, l in zip(mask, logits)]
         token = max(range(len(masks)), key=masks.__getitem__)
         if token == end_id:
+            finished = True
             break
         char = ids_nb[token]
         state_check = check_state(state, char)
@@ -392,8 +420,11 @@ def generate_number(
         state = state_check
         value = value + char
         context = context + [token]
+    if not finished:
+        raise ValueError(
+            f"Number not terminated after {max_step} tokens: {value}>")
     if not is_valid(state):
-        raise Exception("Invalid state")
+        raise ValueError("Invalid state")
     return (float(value), context)
 
 
@@ -447,6 +478,59 @@ def generate_string(
     raise ValueError(
         f"String value not closed after {max_step} tokens: {value!r}"
     )
+
+
+def generate_bool(
+    llm: Small_LLM_Model,
+    context: list[int],
+    bool_table: dict[str, list[int]],
+    end_id: int,
+    max_step: int
+) -> tuple[bool, list[int]]:
+    """Generate a boolean with constrained decoding.
+
+    At each step, mask every token that cannot continue ``true`` or
+    ``false`` and pick the best allowed token. Generation stops when
+    ``end_id`` is chosen, then the decoded word is converted to a bool.
+
+    Args:
+        llm: Model used to compute the logits.
+        context: Token ids of the context given to the model.
+        bool_table: Mapping of ``"true"`` and ``"false"`` to their
+            token ids.
+        end_id: Id of the token that ends the boolean.
+        max_step: Maximum number of tokens to generate.
+
+    Returns:
+        A tuple ``(value, context)`` where ``value`` is the generated
+        boolean and ``context`` is the input context extended with the
+        generated token ids.
+
+    Raises:
+        ValueError: If ``end_id`` is not chosen after ``max_step``
+            tokens.
+        ValueError: If the decoded word is neither ``true`` nor
+            ``false``.
+    """
+    generated: list[int] = []
+    finished = False
+    for _ in range(max_step):
+        concatenation = context + generated
+        logits = llm.get_logits_from_input_ids(concatenation)
+        candidate = token_authorized(bool_table, generated, end_id)
+        mask = mask_array(candidate, len(logits))
+        masks = [m + l for m, l in zip(mask, logits)]
+        token = max(range(len(masks)), key=masks.__getitem__)
+        if token == end_id:
+            finished = True
+            break
+        generated.append(token)
+    if not finished:
+        raise ValueError("Value limited")
+    word = llm.decode(generated).strip()
+    if word not in bool_table.keys():
+        raise ValueError("Unknown value")
+    return (word == "true", context + generated)
 
 
 def generate_param(
@@ -519,6 +603,11 @@ def generate_param(
                 pass
             context = context + llm.encode('"').tolist()[0]
             result[name] = value
+        elif parameters.type == "boolean":
+            bool_table = built_bool(llm)
+            (boole, context) = generate_bool(
+                llm, context, bool_table, end_id, max_step)
+            result[name] = boole
         else:
             raise Exception("Unknown type of parameters")
         if i != len(function.parameters) - 1:

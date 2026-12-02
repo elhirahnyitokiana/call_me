@@ -1,9 +1,9 @@
 [
   {
-    "prompt": "What is the sum of 2_50 and 34?"
+    "prompt": "What is the sum of 2 and 3?"
   },
   {
-    "prompt": "Substitute the word '##' with 'dog' in 'The ## sat on the mat with another ##'"
+    "prompt": "What is the sum of 265 and 345?"
   },
   {
     "prompt": "Greet shrek"
@@ -24,12 +24,12 @@
     "prompt": "Calculate the square root of 144"
   },
   {
-    "prompt": "What is the sum of 2 and 3?"
+    "prompt": "Replace all numbers in \"Hello 34 I'm 233 years old\" with NUMBERS"
   },
   {
     "prompt": "Replace all vowels in 'Programming is fun' with asterisks"
   },
   {
-    "prompt": "Replace all numbers in \"Hello 34 I'm 233 years old\" with NUMBERS"
+    "prompt": "Substitute the word 'cat' with 'dog' in 'The cat sat on the mat with another cat'"
   }
 ]

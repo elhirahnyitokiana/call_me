@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/11/30 10:39:08 by eralaima           ###   ########.fr      #
+#   Updated: 2026/12/02 15:21:38 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -22,17 +22,21 @@ JSON output file.
 
 from argparse import ArgumentParser, Namespace
 import sys
-from pydantic import ValidationError
 from .parser import ParseJson
 from .mask import (
     built_table, generate_name, built_prompt,
     generate_param, built_string)
-from llm_sdk import Small_LLM_Model
 from pathlib import Path
 from .models import Output
 import json
 from .banner import animate_banner
 import typing
+try:
+    from pydantic import ValidationError
+    from llm_sdk import Small_LLM_Model
+except ModuleNotFoundError as e:
+    print(f"Error: {e}")
+    sys.exit(1)
 
 
 top_line = f"\n{'═' * 150}\n"
@@ -78,8 +82,8 @@ def parse_arg(arg_to_read: list[str]) -> Namespace:
         '--output',
         type=str,
         nargs="?",
-        const="data/output/function_calls.json",
-        default="data/output/function_calls.json",
+        const="data/output/function_calling_results.json",
+        default="data/output/function_calling_results.json",
         help="functions calls's path"
     )
     return arg_parse.parse_args(arg_to_read)
@@ -136,31 +140,28 @@ if __name__ == "__main__":
         for i, request in enumerate(parse_json._prompt):
             try:
                 print(top_line)
-                if request.prompt:
-                    print("\t", end="")
-                    print(f"{'PROMPT': <12}{request.prompt}")
-                    text = built_prompt(
-                        parse_json._functions_name, request.prompt)
-                    prompt_id = llm.encode(text).tolist()[0]
-                    name_decoded = generate_name(
-                        llm, prompt_id, table, ids_quote[0], max_step)
-                    print("\t", end="")
-                    print(f"{'NAME': <12}{name_decoded}")
-                    param = generate_param(
-                        llm, parse_json._functions_name[name_decoded],
-                        prompt_id + table[name_decoded], ids_nb, ids_comma[0],
-                        ids_accolade[0], ids_end,
-                        candidate_str, string, max_step)
-                    print("\t", end="")
-                    print(f"{'PARAMETERS': <12}{param}")
-                    output = Output(
-                        prompt=request.prompt,
-                        name=name_decoded,
-                        parameters=param)
-                    result.append(output)
-                    print(bottom_line)
-                else:
-                    print("Unknown function")
+                print("\t", end="")
+                print(f"{'PROMPT': <12}{request.prompt}")
+                text = built_prompt(
+                    parse_json._functions_name, request.prompt)
+                prompt_id = llm.encode(text).tolist()[0]
+                name_decoded = generate_name(
+                    llm, prompt_id, table, ids_quote[0], max_step)
+                print("\t", end="")
+                print(f"{'NAME': <12}{name_decoded}")
+                param = generate_param(
+                    llm, parse_json._functions_name[name_decoded],
+                    prompt_id + table[name_decoded], ids_nb, ids_comma[0],
+                    ids_accolade[0], ids_end,
+                    candidate_str, string, max_step)
+                print("\t", end="")
+                print(f"{'PARAMETERS': <12}{param}")
+                output = Output(
+                    prompt=request.prompt,
+                    name=name_decoded,
+                    parameters=param)
+                result.append(output)
+                print(bottom_line)
             except Exception as e:
                 sys.stderr.write(
                     f"Error in prompt {i}, ignored ({request.prompt}): {e}")

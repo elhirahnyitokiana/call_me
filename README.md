@@ -70,7 +70,12 @@ The same algorithm is applied to every parameter, adapted to its type:
 
 ### Performance analysis
 
---------------------------------------------------------
+Analysis by perf_counter of time python module.
+
+- Minimum of generation: 4.10s
+- Maximum of generation: 23.77s
+- Average: 10.17s
+- Total of 11 prompts generation: 1min52s
 
 ## Challenges faced
 
@@ -144,6 +149,13 @@ Example of `function_calling_results.json`:
 Example of output in terminal:
 
 ```
+═══════════════════════════════════════════════════════════════════════════
+
+        PROMPT      Greet shrek
+        NAME        fn_greet
+        PARAMETERS  {'name': 'shrek'}
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ```
 
 ## Instructions

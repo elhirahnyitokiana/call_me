@@ -7,7 +7,7 @@
 #   By: eralaima <eralaima@student.42antananarivo.   +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/18 08:45:46 by eralaima            #+#    #+#            #
-#   Updated: 2026/12/02 15:21:38 by eralaima           ###   ########.fr      #
+#   Updated: 2026/12/03 11:43:39 by eralaima           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -118,8 +118,12 @@ if __name__ == "__main__":
         parse_json = ParseJson()
         result = []
         functions = parse_json.load_file(arg_parse.functions_definition)
+        if not functions:
+            raise Exception("Missing of functions definition")
         parse_json.parse_f_definition(functions)
         prompts = parse_json.load_file(arg_parse.input)
+        if not prompts:
+            raise Exception("No prompt detected")
         parse_json.parse_prompt(prompts)
         llm = Small_LLM_Model()
         table = built_table(llm, parse_json._functions_name)

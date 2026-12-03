@@ -75,7 +75,7 @@ Analysis by perf_counter of time python module.
 - Minimum of generation: 4.10s
 - Maximum of generation: 23.77s
 - Average: 10.17s
-- Total of 11 prompts generation: 1min52s
+- Total of 11 prompts generation: 1min5s
 
 ## Challenges faced
 
